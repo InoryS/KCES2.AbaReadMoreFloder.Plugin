@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <Version>1.0.0</Version>
+    <Authors>MeidoPromotionAssociation</Authors>
+    <!-- The SDK's Source Link Git reader does not support this SHA-256 repository. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <GameManagedDir>$(Kces2Dir)/CR EditSystem_Data/Managed</GameManagedDir>
+    <BepInExCoreDir>$(Kces2Dir)/BepInEx/core</BepInExCoreDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx" HintPath="$(BepInExCoreDir)/BepInEx.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BepInExCoreDir)/0Harmony.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(GameManagedDir)/UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="Unity.ResourceManager" HintPath="$(GameManagedDir)/Unity.ResourceManager.dll" Private="false" />
+    <Reference Include="WfSystem.FileSystem" HintPath="$(GameManagedDir)/WfSystem.FileSystem.dll" Private="false" />
+    <Reference Include="MessagePack.Annotations" HintPath="$(GameManagedDir)/MessagePack.Annotations.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(Kces2Dir)' == '' Or !Exists('$(GameManagedDir)/WfSystem.FileSystem.dll')"
+           Text="Set Kces2Dir to the KCES2 directory that contains CR EditSystem.exe." />
+    <Error Condition="!Exists('$(BepInExCoreDir)/BepInEx.dll') Or !Exists('$(BepInExCoreDir)/0Harmony.dll')"
+           Text="Install BepInEx 5 in Kces2Dir before building." />
+  </Target>
+</Project>
