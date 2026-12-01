@@ -30,14 +30,15 @@ namespace KCES2.AbaReadMoreFloder.Plugin
 
         internal string ResolveBundlePath(string gameDataPath, string bundleName, string catalogPath)
         {
+            // Null lets the caller try another scope or use the game's original lookup.
             if (string.IsNullOrEmpty(catalogPath) || string.IsNullOrEmpty(bundleName) ||
                 !bundleName.EndsWith(".aba", StringComparison.OrdinalIgnoreCase) || Path.IsPathRooted(bundleName))
-                return ResourceLocationMap.GetAssetBundleFileFullPath(gameDataPath, bundleName);
+                return null;
 
             catalogPath = NormalizePath(catalogPath);
             var ownRoot = gameData.Contains(catalogPath) ? gameData : mod;
             if (ownRoot == null || !ownRoot.Contains(catalogPath))
-                return ResourceLocationMap.GetAssetBundleFileFullPath(gameDataPath, bundleName);
+                return null;
 
             var catalogDirectory = Path.GetDirectoryName(catalogPath);
             if (!originalDirectories.Contains(NormalizePath(catalogDirectory)))

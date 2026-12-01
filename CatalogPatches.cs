@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Reflection.Emit;
-using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine.ResourceManagement.ResourceLocations;
@@ -15,18 +14,30 @@ namespace KCES2.AbaReadMoreFloder.Plugin
 {
     internal static class CatalogPatches
     {
-        private static string gameDataRoot;
-        private static string modRoot;
-        private static ConfigEntry<bool> scanMod;
+        private static readonly HashSet<string> gameDataRoots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, ArchiveScan> archiveScans =
+            new Dictionary<string, ArchiveScan>(StringComparer.OrdinalIgnoreCase);
+        private static Func<string, bool> shouldScanMod;
         private static ManualLogSource logger;
-        private static ArchiveScan archiveScan;
 
-        internal static void Apply(Harmony harmony, string gameRoot, ConfigEntry<bool> scanModFolder, ManualLogSource log)
+        internal static void Apply(Harmony harmony, string gameRoot, Func<string, bool> scanModFolder,
+            ManualLogSource log, bool scanLinkedGameData)
         {
-            gameDataRoot = ArchiveScan.NormalizePath(Path.Combine(gameRoot, "GameData"));
-            modRoot = Path.Combine(gameRoot, "MOD");
-            scanMod = scanModFolder;
+            gameDataRoots.Clear();
+            archiveScans.Clear();
+            shouldScanMod = scanModFolder;
             logger = log;
+
+            if (scanLinkedGameData)
+            {
+                harmony.Patch(
+                    AccessTools.DeclaredMethod(typeof(AssetManager), nameof(AssetManager.InitializeAsync)),
+                    prefix: new HarmonyMethod(typeof(CatalogPatches), nameof(RecordLinkedGameDataPaths)));
+            }
+            else
+            {
+                gameDataRoots.Add(ArchiveScan.NormalizePath(Path.Combine(gameRoot, "GameData")));
+            }
 
             harmony.Patch(
                 AccessTools.DeclaredMethod(typeof(ResourceLocationMap), nameof(ResourceLocationMap.CreateAssetBundleResource)),
@@ -39,6 +50,24 @@ namespace KCES2.AbaReadMoreFloder.Plugin
                 postfix: new HarmonyMethod(typeof(CatalogPatches), nameof(AddScannedCatalogs)));
         }
 
+        private static void RecordLinkedGameDataPaths(IReadOnlyList<string> linkGameDataPaths, bool ___hasStartedInitialization)
+        {
+            if (___hasStartedInitialization)
+                return;
+
+            gameDataRoots.Clear();
+            archiveScans.Clear();
+            if (linkGameDataPaths == null)
+                return;
+
+            // CRC passes its linked KCES2 GameData here. Legacy game archives use a separate parameter.
+            foreach (var path in linkGameDataPaths)
+            {
+                if (!string.IsNullOrWhiteSpace(path))
+                    gameDataRoots.Add(ArchiveScan.NormalizePath(path));
+            }
+        }
+
         private static void AddScannedCatalogs(
             InitializationOperation __instance, IReadOnlyList<string> ___catalogDirectorys, List<IResourceLocation> __result)
         {
@@ -46,18 +75,25 @@ namespace KCES2.AbaReadMoreFloder.Plugin
                 return;
 
             var originalDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string gameDataRoot = null;
             foreach (var directory in ___catalogDirectorys)
             {
                 if (!string.IsNullOrEmpty(directory))
-                    originalDirectories.Add(ArchiveScan.NormalizePath(directory));
+                {
+                    var normalized = ArchiveScan.NormalizePath(directory);
+                    originalDirectories.Add(normalized);
+                    if (gameDataRoots.Contains(normalized))
+                        gameDataRoot = normalized;
+                }
             }
 
-            if (!originalDirectories.Contains(gameDataRoot))
+            if (gameDataRoot == null)
                 return;
 
-            bool includeMod = scanMod.Value;
-            var scan = new ArchiveScan(gameDataRoot, includeMod ? modRoot : null, originalDirectories, logger);
-            archiveScan = scan;
+            string kcesRoot = Path.GetDirectoryName(gameDataRoot);
+            bool includeMod = shouldScanMod(kcesRoot);
+            var scan = new ArchiveScan(gameDataRoot, includeMod ? Path.Combine(kcesRoot, "MOD") : null, originalDirectories, logger);
+            archiveScans[gameDataRoot] = scan;
 
             var catalogNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var location in __result)
@@ -86,7 +122,7 @@ namespace KCES2.AbaReadMoreFloder.Plugin
                 added++;
             }
 
-            logger.LogInfo($"Added {added} catalogs. Scanned GameData recursively. Root MOD scan: {includeMod}.");
+            logger.LogInfo($"Added {added} catalogs from '{gameDataRoot}'. Root MOD scan: {includeMod}.");
         }
 
         private static AssetBundleCatalog ReadAdditionalCatalog(string path, ArchiveScan scan)
@@ -105,7 +141,9 @@ namespace KCES2.AbaReadMoreFloder.Plugin
                 ResourceLocationMap.TryGetGameDataPathFromCatalogFilePath(path, out var gameDataPath);
                 foreach (var name in catalog.resourceFileNames)
                 {
-                    if (string.IsNullOrEmpty(scan.ResolveBundlePath(gameDataPath, name, path)))
+                    var archivePath = scan.ResolveBundlePath(gameDataPath, name, path)
+                        ?? ResourceLocationMap.GetAssetBundleFileFullPath(gameDataPath, name);
+                    if (string.IsNullOrEmpty(archivePath))
                     {
                         logger.LogWarning($"Skipping catalog with missing archive '{name}': {path}");
                         return null;
@@ -151,8 +189,14 @@ namespace KCES2.AbaReadMoreFloder.Plugin
 
         private static string ResolveBundlePath(string gameDataPath, string bundleName, IAssetCatalog catalog)
         {
-            return archiveScan?.ResolveBundlePath(gameDataPath, bundleName, catalog.catalogFilePath)
-                ?? ResourceLocationMap.GetAssetBundleFileFullPath(gameDataPath, bundleName);
+            foreach (var scan in archiveScans.Values)
+            {
+                var path = scan.ResolveBundlePath(gameDataPath, bundleName, catalog.catalogFilePath);
+                if (path != null)
+                    return path;
+            }
+
+            return ResourceLocationMap.GetAssetBundleFileFullPath(gameDataPath, bundleName);
         }
     }
 }

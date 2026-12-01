@@ -6,7 +6,7 @@ This Plugin is 100% write by GPT-6.2-Sol xhigh
 
 ## English
 
-A BepInEx 5 plugin for KCES2.
+A BepInEx 5 plugin for KCES2 1.36.5 and CRC 3D 3 1.2.0.
 
 KCES2 only reads the assets and dlc folders under GameData, and does not read subfolders. This plugin allows the game to read the .ct directory table from `GameData` and its subfolders when it starts, and to look for .aba resource packs referenced by the directory table. The .MOD directory at the same level as `CR EditSystem.exe` is also recursively scanned by default.
 
@@ -16,7 +16,9 @@ KCES2 only reads the assets and dlc folders under GameData, and does not read su
 2. Place compatible `.ct` catalogs and the `.aba` files they reference in any regular subfolder under `GameData` or the sibling `MOD` folder. Keeping matching files together is recommended.
 3. Start KCES2. Restart the game to rescan after adding or removing files.
 
-After the first launch, you can disable scanning of the sibling `MOD` folder by changing the following setting in `BepInEx\config\com.meidopromotionassociation.kces2.abareadmorefolder.cfg`. Restart the game to apply the change.
+To use the same parts in CRC 3D 3 after exporting a character, install the same DLL in CRC 3D 3's `BepInEx\plugins` as well. CRC 3D 3 scans the KCES2 installation selected in its launcher when it starts. Restart each game after changing the resource files.
+
+After the first KCES2 launch, you can disable scanning of the sibling `MOD` folder by changing the following setting in the linked KCES2 installation's `BepInEx\config\Github.MeidoPromotionAssociation.KCES2.AbaReadMoreFloder.Plugin.cfg`. Both games use this setting. Restart the games to apply the change.
 
 ```ini
 [Scan]
@@ -43,7 +45,7 @@ Replace the example path with your game directory. The build output is `bin\Rele
 
 ## 简体中文
 
-用于 KCES2 的 BepInEx 5 插件。
+用于 KCES2 1.36.5 和 CRC 3D 3 1.2.0 的 BepInEx 5 插件。
 
 KCES2 只读取 GameData 下的 assets 以及 dlc 文件夹，且不读取子文件夹，本插件让游戏游戏启动时从 `GameData` 及其子文件夹读取 `.ct` 目录表，并查找目录表引用的 `.aba` 资源包。`CR EditSystem.exe` 同级的 `MOD` 目录也默认递归扫描。
 
@@ -53,7 +55,9 @@ KCES2 只读取 GameData 下的 assets 以及 dlc 文件夹，且不读取子文
 2. 将游戏可识别的 `.ct` 和它引用的 `.aba` 放进 `GameData` 或同级 `MOD` 的任意普通子文件夹。建议把一组文件放在一起。
 3. 启动 KCES2。增减文件后重启游戏即可重新扫描。
 
-首次启动后，在 `BepInEx\config\com.meidopromotionassociation.kces2.abareadmorefolder.cfg` 中可以关闭同级 `MOD` 的扫描。修改后重启游戏。
+如果要在导出角色后让 CRC 3D 3 也能读取这些部件，把同一个 DLL 也放进 CRC 3D 3 的 `BepInEx\plugins`。CRC 3D 3 启动时会扫描其启动器所关联的 KCES2 安装目录。增减资源文件后重启两个游戏。
+
+首次启动 KCES2 后，在关联的 KCES2 安装目录中修改 `BepInEx\config\Github.MeidoPromotionAssociation.KCES2.AbaReadMoreFloder.Plugin.cfg`，即可关闭同级 `MOD` 的扫描。两款游戏共用这个设置，重启后生效。
 
 ```ini
 [Scan]
