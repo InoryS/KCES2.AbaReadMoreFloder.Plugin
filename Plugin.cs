@@ -7,7 +7,7 @@ using HarmonyLib;
 
 namespace KCES2.AbaReadMoreFloder.Plugin
 {
-    [BepInPlugin(PluginId, "KCES2 Aba Read More Folders", "1.1.0")]
+    [BepInPlugin(PluginId, "KCES2 Aba Read More Folders", "1.1.1")]
     [BepInProcess("CR EditSystem.exe")]
     [BepInProcess("CRC 3D 3.exe")]
     public sealed class Plugin : BaseUnityPlugin
@@ -17,10 +17,10 @@ namespace KCES2.AbaReadMoreFloder.Plugin
 
         private void Awake()
         {
+            bool isCrc = string.Equals(Paths.ProcessName, "CRC 3D 3", StringComparison.OrdinalIgnoreCase);
             var harmony = new Harmony(PluginId);
             try
             {
-                bool isCrc = string.Equals(Paths.ProcessName, "CRC 3D 3", StringComparison.OrdinalIgnoreCase);
                 Func<string, bool> shouldScanMod;
                 if (isCrc)
                 {
@@ -41,6 +41,9 @@ namespace KCES2.AbaReadMoreFloder.Plugin
                 harmony.UnpatchSelf();
                 Logger.LogError($"Could not patch the catalog loader: {ex}");
             }
+
+            if (!isCrc)
+                ComExportPatch.Apply(PluginId, Logger);
         }
 
         private static bool ReadScanModSetting(string configDirectory, ManualLogSource log)

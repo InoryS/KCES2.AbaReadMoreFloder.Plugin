@@ -18,6 +18,8 @@ KCES2 only reads the assets and dlc folders under GameData, and does not read su
 
 To use the same parts in CRC 3D 3 after exporting a character, install the same DLL in CRC 3D 3's `BepInEx\plugins` as well. CRC 3D 3 scans the KCES2 installation selected in its launcher when it starts. Restart each game after changing the resource files.
 
+When exporting a character to COM3D2.5, the plugin writes an empty description for referenced part menus that omit one. For this fix, install the updated DLL in KCES2 and reopen the editor from COM3D2.5.
+
 After the first KCES2 launch, you can disable scanning of the sibling `MOD` folder by changing the following setting in the linked KCES2 installation's `BepInEx\config\Github.MeidoPromotionAssociation.KCES2.AbaReadMoreFloder.Plugin.cfg`. Both games use this setting. Restart the games to apply the change.
 
 ```ini
@@ -56,6 +58,8 @@ KCES2 只读取 GameData 下的 assets 以及 dlc 文件夹，且不读取子文
 3. 启动 KCES2。增减文件后重启游戏即可重新扫描。
 
 如果要在导出角色后让 CRC 3D 3 也能读取这些部件，把同一个 DLL 也放进 CRC 3D 3 的 `BepInEx\plugins`。CRC 3D 3 启动时会扫描其启动器所关联的 KCES2 安装目录。增减资源文件后重启两个游戏。
+
+向 COM3D2.5 导出角色时，如果引用部件的菜单缺少说明，插件会把说明按空字符串写入。将新版 DLL 放进 KCES2 的 `BepInEx\plugins`，再从 COM3D2.5 重新打开编辑器即可应用修复。
 
 首次启动 KCES2 后，在关联的 KCES2 安装目录中修改 `BepInEx\config\Github.MeidoPromotionAssociation.KCES2.AbaReadMoreFloder.Plugin.cfg`，即可关闭同级 `MOD` 的扫描。两款游戏共用这个设置，重启后生效。
 

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Authors>MeidoPromotionAssociation</Authors>
     <!-- The SDK's Source Link Git reader does not support this SHA-256 repository. -->
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
