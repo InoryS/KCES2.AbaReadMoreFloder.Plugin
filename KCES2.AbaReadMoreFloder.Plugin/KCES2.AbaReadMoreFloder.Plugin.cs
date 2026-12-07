@@ -35,7 +35,7 @@ public sealed class AbaReadMoreFloder : BaseUnityPlugin
     /// 插件版本号。csproj 用正则从这里读取版本，不要在别处重复写。
     /// The plugin version. The csproj reads it from this constant, so do not repeat it anywhere else.
     /// </summary>
-    public const string PluginVersion = "1.1.1";
+    public const string PluginVersion = "1.2.0";
 
     /// <summary>
     /// 当前进程是否为 CRC3D3。CRC3D3 的 GameData 根目录要从它链接的 KCES2 安装中读取。
