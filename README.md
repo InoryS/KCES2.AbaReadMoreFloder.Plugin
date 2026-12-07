@@ -8,7 +8,7 @@ This Plugin is 98% write by GPT-6.2-Sol xhigh and DeepSeek-V4.1-Flash-1017 max
 
 A BepInEx 5 plugin for KCES2 and CRC3D3
 
-KCES2 only reads the assets and dlc folders under GameData, and does not read subfolders. This plugin allows the game to read the .ct directory table from `GameData` and its subfolders when it starts, and to look for .aba resource packs referenced by the directory table. The .MOD directory at the same level as `CR EditSystem.exe` is also recursively scanned by default.
+KCES2 only reads the assets and dlc folders under GameData, and does not read subfolders. This plugin allows the game to read the .ct directory table from `GameData` and its subfolders when it starts, and to look for .aba resource packs referenced by the directory table. The `MOD` directory at the same level as `CR EditSystem.exe` is also recursively scanned by default.
 
 ### Installation and usage
 
