@@ -33,7 +33,9 @@
     <Reference Include="0Harmony" HintPath="$(BepInExCoreDir)/0Harmony.dll" Private="false" />
     <Reference Include="UnityEngine" HintPath="$(GameManagedDir)/UnityEngine.dll" Private="false" />
     <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="UnityEngine.AssetBundleModule" HintPath="$(GameManagedDir)/UnityEngine.AssetBundleModule.dll" Private="false" />
     <Reference Include="Unity.ResourceManager" HintPath="$(GameManagedDir)/Unity.ResourceManager.dll" Private="false" />
+    <Reference Include="Unity.Addressables" HintPath="$(GameManagedDir)/Unity.Addressables.dll" Private="false" />
     <Reference Include="WfSystem.FileSystem" HintPath="$(GameManagedDir)/WfSystem.FileSystem.dll" Private="false" />
     <Reference Include="MessagePack.Annotations" HintPath="$(GameManagedDir)/MessagePack.Annotations.dll" Private="false" />
   </ItemGroup>

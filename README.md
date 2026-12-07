@@ -29,6 +29,38 @@ ScanModFolder = false
 
 `GameData\Mod` is covered by the recursive `GameData` scan. The scan skips nested directory junctions and symbolic links to avoid loops.
 
+### Hot reload
+
+The plugin can apply `.ct` changes while the game is running. Automatic watching is off by default; manual reload is always available once you bind a shortcut.
+
+```
+[HotReload]
+## Shortcut that rescans the asset folders and applies .ct changes immediately. Empty by default.
+# Setting type: KeyboardShortcut
+# Default value: 
+ReloadKey =
+
+## Watch the asset folders and reload automatically. Off by default.
+# Setting type: Boolean
+# Default value: false
+AutoWatch = false
+
+## Seconds of quiet after the last .ct or .aba change before an automatic reload runs.
+# Setting type: Single
+# Default value: 1.5
+AutoWatchDebounceSeconds = 1.5
+```
+
+**Manual reload** takes effect as soon as you bind `ReloadKey`. Set it to something like `F5` or `LeftControl+R`, then press it in game. It works whether or not `AutoWatch` is on, and reports the result to the log.
+
+**Auto watch** only runs when `AutoWatch = true`. Turn it on while you are adding or swapping `.ct` files and turn it off when you are done; every reload drops the parts of a replaced catalog.
+
+- **Replaced catalogs remove their parts from the list.** The game drops every part that comes from a replaced catalog and reads it again from the new `.ct`. A character wearing one of those parts loses it, so save before swapping catalogs.
+- **Replaced `.aba` files are reloaded too.** The plugin unloads the affected bundle and drops its cache entry, so the next access reads the new file from disk. Parts already worn by a character disappear at that moment, because their assets belonged to the unloaded bundle.
+- **Encrypted catalogs still need a restart.** They are only decrypted during startup, so a hot add would load broken assets; the plugin skips them and writes the reason to the log.
+- **A catalog that crashes the game is rolled back.** If applying a catalog throws, the plugin removes it again and remembers it, so the same file is not retried until it is modified.
+- **CRC3D3 uses KCES2's settings.** `AutoWatch` and its debounce period are read from the linked KCES2 installation, so one setting controls both games. `ReloadKey` is per game, because each game writes its own config file.
+
 ### Search order
 
 - For duplicate `.ct` filenames, the game checks `GameData\assets` first, then `GameData\dlc`, and then the `GameData` root. Among the additional locations, `GameData` takes priority over `MOD`, and catalogs within each directory tree are sorted by path.
@@ -74,6 +106,32 @@ ScanModFolder = false
 ```
 
 `GameData\Mod` 属于 `GameData` 的递归扫描范围。扫描会跳过嵌套的目录联接和符号链接，以避免循环。
+
+### 热重载
+
+插件可以在游戏运行中应用 `.ct` 改动。自动监视默认关闭；手动重载只需绑定快捷键即可使用。
+
+```
+[HotReload]
+## 立即重新扫描资源目录并应用 .ct 改动的快捷键。默认为空。
+ReloadKey =
+
+## 监视资源目录并自动重载。默认关闭。
+AutoWatch = false
+
+## 最后一次 .ct 或 .aba 变化后静默多少秒才自动重载。
+AutoWatchDebounceSeconds = 1.5
+```
+
+**手动重载**在绑定 `ReloadKey` 后立即可用。把它设成 `F5` 或 `LeftControl+R` 之类的组合，然后在游戏里按下即可。无论 `AutoWatch` 是否开启都能用，结果会写入日志。
+
+**自动监视**只在 `AutoWatch = true` 时工作。建议在增删或替换 `.ct` 时打开，做完就关掉；每次重载都会让被替换目录表的部件从列表消失。
+
+- **被替换的目录表会让相关部件从列表消失。** 游戏会丢掉该目录表提供的所有部件，再从新 `.ct` 重新读取。正在使用这些部件的角色会丢失它们，替换前请先保存。
+- **被替换的 `.aba` 也会重新加载。** 插件会卸载受影响的资源包并清除它的缓存项，下次访问时从磁盘读取新文件。此时角色身上已经穿着的相关部件会消失，因为它们所属的资源包已被卸载。
+- **加密目录表仍需重启。** 它们只在启动阶段解密，热添加会加载出坏资源，插件会跳过并在日志中说明原因。
+- **会让游戏崩溃的目录表会被回滚。** 应用某张目录表时抛异常，插件会把它移除并记住，同一份文件不再重试，直到文件被修改。
+- **CRC3D3 沿用 KCES2 的设置。** `AutoWatch` 及其静默时间读取所链接的 KCES2 安装，一份设置管两个游戏。`ReloadKey` 各游戏独立，因为每个游戏写出自己的配置文件。
 
 ### 查找顺序
 

@@ -4,6 +4,7 @@ using System.IO;
 using System.Reflection.Emit;
 using BepInEx.Logging;
 using HarmonyLib;
+using KCES2.AbaReadMoreFloder.Plugin.HotReload;
 using KCES2.AbaReadMoreFloder.Plugin.Scanning;
 using UnityEngine.ResourceManagement.ResourceLocations;
 using UnityEngine.ResourceManagement.ResourceProviders;
@@ -151,9 +152,17 @@ internal static class CatalogPatches
             });
             catalogNames.Add(name);
             added++;
+
+            // 记录基线，热重载据此判断这张目录表是否还在、内容是否被换过。
+            // Record the baseline so hot reload can tell whether this catalog still exists and whether its content was replaced.
+            HotReloadManager.TrackAdded(path, catalog);
         }
 
         logger.LogInfo($"Added {added} catalogs from '{gameDataRoot}'. Root MOD scan: {includeMod}.");
+
+        // 扫描结果已经写进补丁缓存，登记作用域后热重载才能用同样的参数重建。
+        // The scan results are cached in the patches, so registering the scope lets hot reload rebuild with identical arguments.
+        HotReloadManager.RegisterScope(gameDataRoot, includeMod ? Path.Combine(kcesRoot, "MOD") : null, originalDirectories);
     }
 
     /// <summary>
@@ -207,6 +216,17 @@ internal static class CatalogPatches
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// 用热重载重新扫描的结果替换解析器缓存，让新目录表引用的资源包能被定位到。
+    /// Replaces the resolver cache with hot reload's fresh scan results so archives referenced by new catalogs can be located.
+    /// </summary>
+    internal static void ReplaceScans(Dictionary<string, ArchiveScan> scans)
+    {
+        archiveScans.Clear();
+        foreach (var pair in scans)
+            archiveScans[pair.Key] = pair.Value;
     }
 
     /// <summary>
