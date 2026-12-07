@@ -1,0 +1,53 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Authors>MeidoPromotionAssociation</Authors>
+    <RootNamespace>KCES2.AbaReadMoreFloder.Plugin</RootNamespace>
+    <!-- The SDK's Source Link Git reader does not support this SHA-256 repository. -->
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+
+    <!-- 版本号唯一来源是插件主类里的 PluginVersion 常量，csproj 和源码里都不再重复写。
+         AssemblyVersion / FileVersion 由 SDK 从下面的 <Version> 推导。
+         The PluginVersion constant in the plugin class is the single source of the version;
+         the SDK derives AssemblyVersion / FileVersion from <Version>. -->
+    <PluginVersionFromSource>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/KCES2.AbaReadMoreFloder.Plugin.cs')), 'PluginVersion\s*=\s*&quot;([0-9][0-9.]*)&quot;').Groups[1].Value)</PluginVersionFromSource>
+    <Version Condition="'$(PluginVersionFromSource)' != ''">$(PluginVersionFromSource)</Version>
+
+    <!-- 游戏目录，构建时用 -p:Kces2Dir=... 传入，或设为环境变量。 -->
+    <!-- The game directory, passed as -p:Kces2Dir=... or set as an environment variable. -->
+    <GameManagedDir>$(Kces2Dir)/CR EditSystem_Data/Managed</GameManagedDir>
+    <BepInExCoreDir>$(Kces2Dir)/BepInEx/core</BepInExCoreDir>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Company>MeidoPromotionAssociation</Company>
+    <Copyright>BSD 3-Clause License</Copyright>
+    <Description>https://github.com/InoryS/KCES2.AbaReadMoreFloder.Plugin</Description> <!-- For BepInEx.ConfigurationManager -->
+    <PackageLicenseExpression>BSD-3-Clause</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="BepInEx" HintPath="$(BepInExCoreDir)/BepInEx.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(BepInExCoreDir)/0Harmony.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(GameManagedDir)/UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManagedDir)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="Unity.ResourceManager" HintPath="$(GameManagedDir)/Unity.ResourceManager.dll" Private="false" />
+    <Reference Include="WfSystem.FileSystem" HintPath="$(GameManagedDir)/WfSystem.FileSystem.dll" Private="false" />
+    <Reference Include="MessagePack.Annotations" HintPath="$(GameManagedDir)/MessagePack.Annotations.dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckGameReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(Kces2Dir)' == '' Or !Exists('$(GameManagedDir)/WfSystem.FileSystem.dll')"
+           Text="Set Kces2Dir to the KCES2 directory that contains CR EditSystem.exe." />
+    <Error Condition="!Exists('$(BepInExCoreDir)/BepInEx.dll') Or !Exists('$(BepInExCoreDir)/0Harmony.dll')"
+           Text="Install BepInEx 5 in Kces2Dir before building." />
+  </Target>
+
+  <Target Name="CheckPluginVersion" BeforeTargets="BeforeBuild"
+          Condition="'$(PluginVersionFromSource)' == ''">
+    <Error Text="Unable to read the version number from the PluginVersion constant in KCES2.AbaReadMoreFloder.Plugin.cs. Please check if it is of the form public const string PluginVersion = &quot;1.1.1&quot;。" />
+  </Target>
+
+</Project>

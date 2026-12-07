@@ -1,0 +1,6 @@
+# 仓库统一按 LF 存放，只有 Windows 批处理保留 CRLF。
+# The repository stores LF uniformly; only Windows batch files keep CRLF.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf

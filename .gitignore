@@ -1,3 +1,16 @@
+/.idea
+.windsurfrules
+*.cs~
+qodana.yaml
+
+# 构建产物与本地游戏副本
+# Build output and local game copies
+/GameData
+/game
 bin/
 obj/
-.workbuddy-ai/
+
+# 工具本地状态
+# Local tool state
+/.workbuddy-ai
+/.claude

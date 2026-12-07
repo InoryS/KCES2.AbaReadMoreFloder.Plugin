@@ -48,7 +48,7 @@ Install the .NET SDK and make sure BepInEx 5 is installed in your KCES2 director
 dotnet build -c Release '-p:Kces2Dir=X:\HG\maid\KissCharacterEditSystem'
 ```
 
-Replace the example path with your game directory. The build output is `bin\Release\net48\KCES2.AbaReadMoreFloder.Plugin.dll`.
+Replace the example path with your game directory. The build output is `KCES2.AbaReadMoreFloder.Plugin\bin\Release\net48\KCES2.AbaReadMoreFloder.Plugin.dll`. You can also run the build from `KCES2.AbaReadMoreFloder.Plugin.slnx`.
 
 ## 简体中文
 
@@ -94,4 +94,4 @@ ScanModFolder = false
 dotnet build -c Release '-p:Kces2Dir=X:\HG\maid\KissCharacterEditSystem'
 ```
 
-将路径替换成自己的游戏目录。输出位于 `bin\Release\net48\KCES2.AbaReadMoreFloder.Plugin.dll`。
+将路径替换成自己的游戏目录。输出位于 `KCES2.AbaReadMoreFloder.Plugin\bin\Release\net48\KCES2.AbaReadMoreFloder.Plugin.dll`。也可以直接构建 `KCES2.AbaReadMoreFloder.Plugin.slnx`。
