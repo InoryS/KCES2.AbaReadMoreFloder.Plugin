@@ -1,8 +1,8 @@
 # KCES2.AbaReadMoreFloder.Plugin
 
-This Plugin is 100% write by GPT-6.2-Sol xhigh
+This Plugin is 98% write by GPT-6.2-Sol xhigh and DeepSeek-V4.1-Flash-1017 max
 
-本插件 100% 由 GPT-6.2-Sol xhigh 编写
+本插件 98% 由 GPT-6.2-Sol xhigh 以及 DeepSeek-V4.1-Flash-1017 max 编写
 
 ## English
 
