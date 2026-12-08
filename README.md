@@ -15,6 +15,8 @@ KCES2 only reads the assets and dlc folders under GameData, and does not read su
 1. Copy `KCES2.AbaReadMoreFloder.Plugin.dll` to `BepInEx\plugins` in the game directory.
 2. Place compatible `.ct` catalogs and the `.aba` files they reference in any regular subfolder under `GameData` or the sibling `MOD` folder. Keeping matching files together is recommended.
 3. Start KCES2. Restart the game to rescan after adding or removing files.
+4. To change settings in game, you can install the BepInEx 5 version of ConfigurationManager. Its default hotkey is `F1`. [BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager)
+
 
 To use the same parts in CRC3D3 after exporting a character, install the same DLL in CRC3D3's `BepInEx\plugins` as well. CRC3D3 scans the KCES2 installation selected in its launcher when it starts. Restart each game after changing the resource files.
 
@@ -93,6 +95,7 @@ KCES2 只读取 GameData 下的 assets 以及 dlc 文件夹，且不读取子文
 1. 将 `KCES2.AbaReadMoreFloder.Plugin.dll` 放进游戏目录的 `BepInEx\plugins`。
 2. 将游戏可识别的 `.ct` 和它引用的 `.aba` 放进 `GameData` 或同级 `MOD` 的任意普通子文件夹。建议把一组文件放在一起。
 3. 启动 KCES2。增减文件后重启游戏即可重新扫描。
+4. 如果想在游戏内修改配置，可安装适用于 BepInEx 5 的配置管理器，默认用 `F1` 打开。[BepInEx.ConfigurationManager](https://github.com/BepInEx/BepInEx.ConfigurationManager)
 
 如果要在导出角色后让 CRC3D3 也能读取这些部件，把同一个 DLL 也放进 CRC3D3 的 `BepInEx\plugins`。CRC3D3 启动时会扫描其启动器所关联的 KCES2 安装目录。增减资源文件后重启两个游戏。
 
