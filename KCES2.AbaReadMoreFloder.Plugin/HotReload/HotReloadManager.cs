@@ -262,7 +262,13 @@ internal static class HotReloadManager
 
             var scan = new ArchiveScan(scope.GameDataRoot, scope.ModRoot, scope.OriginalDirectories, logger);
             freshScans[root] = scan;
-            desired.AddRange(scan.AdditionalCatalogPaths);
+
+            // 与启动时用同一套优先级归并，否则 GameData 子文件夹里的同名 .ct 会被当成新增再加一遍。
+            // Merge with the same priority rules as startup, otherwise a same-named .ct in a GameData subfolder is added a second time.
+            var winners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var path in CatalogPatches.OrderByPriority(scan))
+                winners[Path.GetFileName(path)] = path;
+            desired.AddRange(winners.Values);
         }
 
         // 先换掉解析器用的扫描结果，新目录表引用的 .aba 才能被正确定位。
@@ -334,7 +340,18 @@ internal static class HotReloadManager
         }
 
         if (toAdd.Count > 0)
+        {
+            // 运行中无法移除游戏自带的那份同名目录表，此时两份会同时存在，优先级要等重启才可靠。
+            // The game's own same-named catalog cannot be removed at runtime, so both coexist and the priority only becomes reliable after a restart.
+            foreach (var path in addedPaths)
+            {
+                if (ConflictsWithGameCatalog(locationMap, path))
+                    logger.LogWarning($"'{Path.GetFileName(path)}' also exists in the game's own folders; " +
+                        "the MOD copy only takes priority after a restart.");
+            }
+
             AddCatalogs(locationMap, toAdd, addedPaths);
+        }
 
         if (toRemove.Count == 0 && toAdd.Count == 0)
             logger.LogInfo($"Hot reload finished ({trigger}): no catalog changes ({skipped} skipped).");
@@ -426,6 +443,33 @@ internal static class HotReloadManager
         }
 
         managed[path] = entry;
+    }
+
+    /// <summary>
+    /// 判断某个待添加的目录表是否与游戏自带的同名目录表冲突。冲突时运行中无法让 MOD 版本胜出。
+    /// Whether a catalog about to be added clashes with a same-named one the game loaded itself. On a clash the MOD copy cannot win at runtime.
+    /// </summary>
+    private static bool ConflictsWithGameCatalog(ResourceLocationMap locationMap, string path)
+    {
+        var name = Path.GetFileName(path);
+        foreach (var catalog in locationMap.catalogs)
+        {
+            var catalogPath = (catalog as ICatalog)?.catalogFilePath;
+            if (string.IsNullOrEmpty(catalogPath))
+                continue;
+
+            if (!string.Equals(Path.GetFileName(catalogPath), name, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            // 已经由本插件管理的那份不算冲突，它会在本轮被正常替换。
+            // A copy this plugin already manages is not a clash; it is replaced normally in this round.
+            if (managed.ContainsKey(ArchiveScan.NormalizePath(catalogPath)))
+                continue;
+
+            return true;
+        }
+
+        return false;
     }
 
     /// <summary>

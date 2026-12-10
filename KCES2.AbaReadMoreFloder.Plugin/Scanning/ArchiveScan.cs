@@ -30,10 +30,19 @@ internal sealed class ArchiveScan
     }
 
     /// <summary>
-    /// 扫描中新发现、需要追加给游戏的目录表路径，已按路径排序。
-    /// Newly discovered catalogs to append for the game, already sorted by path.
+    /// 扫描中新发现、需要追加给游戏的目录表路径，已按路径排序。GameData 子文件夹在前，MOD 在后，后者优先级更高。
+    /// Newly discovered catalogs to append for the game, sorted by path. GameData subfolders come first and MOD last, so MOD has the higher priority.
     /// </summary>
     internal IEnumerable<string> AdditionalCatalogPaths => additionalCatalogPaths;
+
+    /// <summary>
+    /// 判断某个目录表路径是否来自 MOD 目录树。
+    /// Whether a catalog path comes from the MOD tree.
+    /// </summary>
+    internal bool IsFromMod(string catalogPath)
+    {
+        return mod != null && !string.IsNullOrEmpty(catalogPath) && mod.Contains(NormalizePath(catalogPath));
+    }
 
     /// <summary>
     /// 统一分隔符为斜杠并去掉末尾斜杠，让后续比较不受路径书写方式影响。
@@ -59,8 +68,8 @@ internal sealed class ArchiveScan
         if (ownRoot == null || !ownRoot.Contains(catalogPath))
             return null;
 
-        // 新目录表先配同目录里的资源包，这样一组文件可以整体挪动位置。
-        // A new catalog first pairs with the archive sitting in its own folder, so a file group can be moved as a unit.
+        // 新目录表先配同目录里的资源包，这样一组文件可以整体挪动位置。这是最强的一档：同一个 mod 自带的 .ct 与 .aba 必须配对。
+        // A new catalog first pairs with the archive in its own folder, the strongest tier: a mod's own .ct and .aba must stay paired.
         var catalogDirectory = Path.GetDirectoryName(catalogPath);
         if (!originalDirectories.Contains(NormalizePath(catalogDirectory)))
         {
@@ -69,12 +78,22 @@ internal sealed class ArchiveScan
                 return localPath;
         }
 
-        var originalPath = ResourceLocationMap.GetAssetBundleFileFullPath(gameDataPath, bundleName);
-        if (!string.IsNullOrEmpty(originalPath))
-            return originalPath;
-
-        var otherRoot = ownRoot == gameData ? mod : gameData;
         var relativeName = NormalizePath(bundleName);
-        return ownRoot.FindArchive(relativeName) ?? otherRoot?.FindArchive(relativeName) ?? string.Empty;
+
+        // 第二档：MOD 覆盖游戏自带的同名资源包，即使调用方是 GameData 里的目录表。
+        // Second tier: MOD overrides a same-named archive shipped with the game, even when the catalog itself lives in GameData.
+        var modPath = mod?.FindArchive(relativeName);
+        if (!string.IsNullOrEmpty(modPath))
+            return modPath;
+
+        // 第三档：本目录树（GameData 子文件夹或 MOD 内部）索引到的资源包。
+        // Third tier: an archive indexed inside this tree, either a GameData subfolder or MOD.
+        var ownPath = ownRoot.FindArchive(relativeName);
+        if (!string.IsNullOrEmpty(ownPath))
+            return ownPath;
+
+        // 最后一档：游戏原有的查找路径（assets、dlc、GameData 根目录）。
+        // Last tier: the game's own search paths, namely assets, dlc and the GameData root.
+        return ResourceLocationMap.GetAssetBundleFileFullPath(gameDataPath, bundleName) ?? string.Empty;
     }
 }

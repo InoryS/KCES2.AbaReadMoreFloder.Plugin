@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection.Emit;
 using BepInEx.Logging;
 using HarmonyLib;
@@ -126,43 +127,81 @@ internal static class CatalogPatches
         var scan = new ArchiveScan(gameDataRoot, includeMod ? Path.Combine(kcesRoot, "MOD") : null, originalDirectories, logger);
         archiveScans[gameDataRoot] = scan;
 
-        var catalogNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var location in __result)
-            catalogNames.Add(Path.GetFileName(location.InternalId));
-
-        int added = 0;
-        foreach (var path in scan.AdditionalCatalogPaths)
+        // 同名 .ct 只留一份，优先级从低到高依次是：游戏自带、GameData 子文件夹、MOD。
+        // Only one catalog per file name survives, with the priority rising from the game's own files to GameData subfolders to MOD.
+        var winners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in OrderByPriority(scan))
         {
             var name = Path.GetFileName(path);
-            if (catalogNames.Contains(name))
-            {
-                logger.LogWarning($"Skipping duplicate catalog: {path}");
-                continue;
-            }
+            if (winners.TryGetValue(name, out var previous))
+                logger.LogInfo($"Catalog '{name}' is overridden by '{path}' (was '{previous}').");
+            winners[name] = path;
+        }
 
+        // 游戏自带目录表的位置，用于被更高优先级版本就地替换。
+        // Positions of the game's own catalogs, replaced in place by the higher-priority version.
+        var originalIndex = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < __result.Count; i++)
+            originalIndex[Path.GetFileName(__result[i].InternalId)] = i;
+
+        int added = 0;
+        int replaced = 0;
+        var replacements = new Dictionary<int, IResourceLocation>();
+        var appended = new List<IResourceLocation>();
+        var tracked = new List<KeyValuePair<string, AssetBundleCatalog>>();
+
+        foreach (var pair in winners)
+        {
             // 在这里就把目录表读通，坏目录表只会被跳过，不会让游戏整组加载失败。
             // Validate each catalog here so a broken one is merely skipped instead of failing the game's entire load group.
-            var catalog = ReadAdditionalCatalog(path, scan);
+            var catalog = ReadAdditionalCatalog(pair.Value, scan);
             if (catalog == null)
                 continue;
 
-            __result.Add(new ResourceLocationBase(path, path, typeof(CatalogProvider).FullName, typeof(AssetBundleCatalog))
+            var location = new ResourceLocationBase(pair.Value, pair.Value, typeof(CatalogProvider).FullName, typeof(AssetBundleCatalog))
             {
                 Data = catalog
-            });
-            catalogNames.Add(name);
-            added++;
+            };
 
-            // 记录基线，热重载据此判断这张目录表是否还在、内容是否被换过。
-            // Record the baseline so hot reload can tell whether this catalog still exists and whether its content was replaced.
-            HotReloadManager.TrackAdded(path, catalog);
+            if (originalIndex.TryGetValue(pair.Key, out var index))
+            {
+                // 就地替换：游戏自带的那份同名目录表不再加载，由这里提供的一份取代。
+                // Replace in place: the game's own catalog with this name is no longer loaded and the one supplied here takes its place.
+                replacements[index] = location;
+                replaced++;
+            }
+            else
+            {
+                appended.Add(location);
+                added++;
+            }
+
+            tracked.Add(new KeyValuePair<string, AssetBundleCatalog>(pair.Value, catalog));
         }
 
-        logger.LogInfo($"Added {added} catalogs from '{gameDataRoot}'. Root MOD scan: {includeMod}.");
+        foreach (var pair in replacements)
+            __result[pair.Key] = pair.Value;
+        __result.AddRange(appended);
+
+        // 记录基线，热重载据此判断这些目录表是否还在、内容是否被换过。
+        // Record the baseline so hot reload can tell whether these catalogs still exist and whether their content was replaced.
+        foreach (var pair in tracked)
+            HotReloadManager.TrackAdded(pair.Key, pair.Value);
+
+        logger.LogInfo($"Added {added} and overrode {replaced} catalogs from '{gameDataRoot}'. Root MOD scan: {includeMod}.");
 
         // 扫描结果已经写进补丁缓存，登记作用域后热重载才能用同样的参数重建。
         // The scan results are cached in the patches, so registering the scope lets hot reload rebuild with identical arguments.
         HotReloadManager.RegisterScope(gameDataRoot, includeMod ? Path.Combine(kcesRoot, "MOD") : null, originalDirectories);
+    }
+
+    /// <summary>
+    /// 按优先级从低到高排列扫描到的目录表：GameData 子文件夹在前，MOD 在后。
+    /// Orders the scanned catalogs from the lowest to the highest priority, with GameData subfolders first and MOD last.
+    /// </summary>
+    internal static IEnumerable<string> OrderByPriority(ArchiveScan scan)
+    {
+        return scan.AdditionalCatalogPaths.OrderBy(path => scan.IsFromMod(path) ? 1 : 0);
     }
 
     /// <summary>
