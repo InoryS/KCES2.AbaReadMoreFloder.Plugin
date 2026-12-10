@@ -1,5 +1,8 @@
 # KCES2.AbaReadMoreFloder.Plugin
 
+[![GitHub All Releases](https://img.shields.io/github/downloads/MeidoPromotionAssociation/KCES2.AbaReadMoreFloder.Plugin/total.svg)](https://github.com/MeidoPromotionAssociation/KCES2.AbaReadMoreFloder.Plugin/releases)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask_DeepWiki-blue)](https://deepwiki.com/MeidoPromotionAssociation/KCES2.AbaReadMoreFloder.Plugin)
+
 This Plugin is 98% write by GPT-6.2-Sol xhigh and DeepSeek-V4.1-Flash-1017 max
 
 本插件 98% 由 GPT-6.2-Sol xhigh 以及 DeepSeek-V4.1-Flash-1017 max 编写
